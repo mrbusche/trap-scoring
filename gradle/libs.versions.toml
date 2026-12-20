@@ -1,6 +1,6 @@
 [versions]
 java = "27"
-springBoot = "4.2.0"
+springBoot = "4.2.1"
 poi = "6.0.1"
 opencsv = "5.12.0"
 
