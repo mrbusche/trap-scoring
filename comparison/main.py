@@ -80,10 +80,10 @@ def compare_excel_files(file1_path, file2_path):
 
     if not os.path.exists(file1_path):
         print(f'Error: File not found -> {file1_path}')
-        return
+        sys.exit(1)
     if not os.path.exists(file2_path):
         print(f'Error: File not found -> {file2_path}')
-        return
+        sys.exit(1)
 
     print('--- Starting Comparison ---')
     print(f'File A: {file1_path}')
@@ -95,7 +95,7 @@ def compare_excel_files(file1_path, file2_path):
         xl2 = pd.ExcelFile(file2_path)
     except (OSError, ValueError, ImportError, zipfile.BadZipFile) as e:
         print(f'Critical Error reading Excel files: {e}')
-        return
+        sys.exit(1)
 
     # Compare Sheet Names
     sheets1 = set(xl1.sheet_names)
@@ -114,7 +114,7 @@ def compare_excel_files(file1_path, file2_path):
 
     common_sheets = sheets1.intersection(sheets2)
 
-    differences_found = False
+    differences_found = sheets1 != sheets2
 
     for sheet in sorted(common_sheets):
         print(f"\nAnalyzing Sheet: '{sheet}'...")
@@ -130,6 +130,7 @@ def compare_excel_files(file1_path, file2_path):
             df2 = normalize_squad_names(df2, sheet)
         except (OSError, ValueError, ImportError, KeyError, TypeError, zipfile.BadZipFile) as e:
             print(f"  x Error parsing sheet '{sheet}': {e}")
+            differences_found = True
             continue
 
         # Compare Dimensions
@@ -190,18 +191,21 @@ def compare_excel_files(file1_path, file2_path):
 if __name__ == '__main__':
     file1 = sys.argv[1] if len(sys.argv) > 1 else '../original.xlsx'
 
-    search_pattern = os.path.join('..', 'league-data-*.xlsx')
-    candidates = glob.glob(search_pattern)
+    if len(sys.argv) > 2:
+        file2 = sys.argv[2]
+    else:
+        search_pattern = os.path.join('..', 'league-data-*.xlsx')
+        candidates = glob.glob(search_pattern)
 
-    if not candidates:
-        print(f"Error: No files matching '{search_pattern}' found.")
-        sys.exit(1)
+        if not candidates:
+            print(f"Error: No files matching '{search_pattern}' found.")
+            sys.exit(1)
 
-    # Sort by modification time to get the newest
-    try:
-        newest_file = max(candidates, key=os.path.getmtime)
-        print(f'(Auto-selected baseline file: {newest_file})')
-        compare_excel_files(file1, newest_file)
-    except OSError as e:
-        print(f'Error determining newest file: {e}')
-        sys.exit(1)
+        try:
+            file2 = max(candidates, key=os.path.getmtime)
+            print(f'(Auto-selected baseline file: {file2})')
+        except OSError as e:
+            print(f'Error determining newest file: {e}')
+            sys.exit(1)
+
+    compare_excel_files(file1, file2)
