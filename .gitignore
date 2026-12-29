@@ -12,3 +12,4 @@ bin
 *.jar
 /.jpb/persistence-units.xml
 *.log
+comparison/__pycache__/**
