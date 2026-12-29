@@ -59,8 +59,8 @@ fn populate_clean_data(
     let sheet = workbook
         .sheet_by_name_mut("Clean Data")
         .context("Clean Data sheet is missing")?;
-    let mut row = sheet.highest_row() as usize + 1;
-    for score in scores {
+    let first_row = sheet.highest_row() as usize + 1;
+    for (row, score) in (first_row..).zip(scores) {
         let values: [String; 19] = [
             score.event_id.to_string(),
             score.event.clone(),
@@ -87,7 +87,6 @@ fn populate_clean_data(
                 .cell_mut(((column + 1) as u32, row as u32))
                 .set_value(value);
         }
-        row += 1;
     }
     Ok(())
 }
@@ -101,8 +100,8 @@ fn populate_all_individual_data(
         .context("Individual-All-Scores sheet is missing")?;
     let mut values = totals.values().cloned().collect::<Vec<_>>();
     values.sort_by(|a, b| a.team.cmp(&b.team));
-    let mut row = sheet.highest_row() as usize + 1;
-    for value in values {
+    let first_row = sheet.highest_row() as usize + 1;
+    for (row, value) in (first_row..).zip(values) {
         let fields = [
             value.score_type,
             value.team,
@@ -116,7 +115,6 @@ fn populate_all_individual_data(
                 .cell_mut(((column + 1) as u32, row as u32))
                 .set_value(field);
         }
-        row += 1;
     }
     Ok(())
 }

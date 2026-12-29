@@ -66,7 +66,10 @@ impl From<RoundScore> for TrapRoundScore {
 
 impl TrapRoundScore {
     pub fn unique_name(&self) -> String {
-        format!("{} {} {} {}", self.athlete, self.team, self.classification, self.score_type)
+        format!(
+            "{} {} {} {}",
+            self.athlete, self.team, self.classification, self.score_type
+        )
     }
 }
 
@@ -84,7 +87,10 @@ pub struct RoundTotal {
 
 impl RoundTotal {
     pub fn unique_name(&self) -> String {
-        format!("{} {} {} {}", self.athlete, self.team, self.classification, self.score_type)
+        format!(
+            "{} {} {} {}",
+            self.athlete, self.team, self.classification, self.score_type
+        )
     }
 }
 
@@ -112,13 +118,20 @@ impl IndividualTotal {
 
     pub fn team_classification_for_total(&self) -> String {
         match self.team_classification().as_str() {
-            "Senior/Varsity" | "Senior/Jr. Varsity" | VARSITY | JUNIOR_VARSITY => VARSITY.to_string(),
+            "Senior/Varsity" | "Senior/Jr. Varsity" | VARSITY | JUNIOR_VARSITY => {
+                VARSITY.to_string()
+            }
             INTERMEDIATE_ADVANCED => INTERMEDIATE_ENTRY.to_string(),
             other => other.to_string(),
         }
     }
 
     pub fn team_for_scores(&self) -> String {
-        format!("{} {} {}", self.score_type, self.team, self.team_classification_for_total())
+        format!(
+            "{} {} {}",
+            self.score_type,
+            self.team,
+            self.team_classification_for_total()
+        )
     }
 }

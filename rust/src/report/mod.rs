@@ -1,7 +1,7 @@
 mod download;
+mod excel;
 mod repository;
 mod service;
-mod excel;
 mod standings;
 
 pub use download::DownloadService;

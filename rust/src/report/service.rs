@@ -1,5 +1,6 @@
 use crate::common::event_types::*;
 use crate::model::{IndividualTotal, RoundTotal, TrapRoundScore};
+use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 
 pub struct TrapService;
@@ -13,7 +14,11 @@ pub fn parse_integer(value: &str) -> i32 {
 }
 
 pub fn set_string_to_zero(value: &str) -> i32 {
-    if value.is_empty() { 0 } else { parse_integer(value) }
+    if value.is_empty() {
+        0
+    } else {
+        parse_integer(value)
+    }
 }
 
 pub fn get_events_to_count(score_type: &str) -> i32 {
@@ -128,7 +133,7 @@ fn create_round_total(score: &TrapRoundScore, total: i32) -> RoundTotal {
 
 fn select_best_scores(totals: &[RoundTotal]) -> Vec<IndividualTotal> {
     let mut sorted = totals.to_vec();
-    sorted.sort_by(|a, b| b.total.cmp(&a.total));
+    sorted.sort_by_key(|round| Reverse(round.total));
     let rounds_to_count = get_events_to_count(&sorted[0].score_type);
     let mut final_list = Vec::new();
     let mut remainder = Vec::new();
@@ -150,7 +155,7 @@ fn select_best_scores(totals: &[RoundTotal]) -> Vec<IndividualTotal> {
     };
     let needed = (target_size - final_list.len() as i32).max(0) as usize;
     final_list.extend(remainder.into_iter().take(needed));
-    final_list.sort_by(|a, b| b.total.cmp(&a.total));
+    final_list.sort_by_key(|round| Reverse(round.total));
     final_list
 }
 
@@ -192,10 +197,14 @@ mod tests {
 
     #[test]
     fn expands_singles_and_clays_rounds() {
-        let totals = TrapService::calculate_player_round_totals(&[score(SINGLES, [25, 24, 23, 22, 21, 20, 19, 18])]);
+        let totals = TrapService::calculate_player_round_totals(&[score(
+            SINGLES,
+            [25, 24, 23, 22, 21, 20, 19, 18],
+        )]);
         assert_eq!(totals.values().next().unwrap().len(), 4);
 
-        let totals = TrapService::calculate_player_round_totals(&[score(CLAYS, [47, 49, 0, 0, 0, 0, 0, 0])]);
+        let totals =
+            TrapService::calculate_player_round_totals(&[score(CLAYS, [47, 49, 0, 0, 0, 0, 0, 0])]);
         assert_eq!(totals.values().next().unwrap().len(), 2);
     }
 

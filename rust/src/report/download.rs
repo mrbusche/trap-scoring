@@ -84,6 +84,55 @@ where
     Ok(())
 }
 
+impl DownloadService {
+    fn process_file(&self, score_type: &str) -> Result<()> {
+        let file_id = self
+            .properties
+            .download
+            .file_ids
+            .get(score_type)
+            .with_context(|| format!("Missing file ID for {score_type}"))?;
+        println!("Downloading {score_type} file");
+        let mut attempts = 0;
+        let content = loop {
+            attempts += 1;
+            let response = self
+                .client
+                .get(format!(
+                    "https://metabase.sssfonline.com/public/question/{file_id}.csv"
+                ))
+                .send();
+            match response {
+                Ok(response) if response.status().is_success() => {
+                    break response.text().context("Failed to read CSV response")?;
+                }
+
+                Ok(response)
+                    if response.status().as_u16() == 429 || response.status().is_server_error() =>
+                {
+                    if attempts > 4 {
+                        bail!("Failed to download {score_type}: {}", response.status());
+                    }
+                    std::thread::sleep(Duration::from_millis(200 * 2_u64.pow(attempts - 1)));
+                }
+                Ok(response) => bail!("Failed to download {score_type}: {}", response.status()),
+                Err(error) => {
+                    if attempts > 4 {
+                        return Err(error).context(format!("Failed to download {score_type}"));
+                    }
+                    std::thread::sleep(Duration::from_millis(200 * 2_u64.pow(attempts - 1)));
+                }
+            }
+        };
+
+        let clean = content.replace("  ", " ").replace('\u{2019}', "'");
+        fs::write(format!("{score_type}.csv"), clean)
+            .with_context(|| format!("Failed to write {score_type}.csv"))?;
+        println!("Finished downloading {score_type} file");
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,53 +186,5 @@ mod tests {
             assert!(error.contains("test failure for two"));
             assert!(error.contains("test failure for five"));
         });
-    }
-}
-
-impl DownloadService {
-    fn process_file(&self, score_type: &str) -> Result<()> {
-        let file_id = self
-            .properties
-            .download
-            .file_ids
-            .get(score_type)
-            .with_context(|| format!("Missing file ID for {score_type}"))?;
-        println!("Downloading {score_type} file");
-        let mut attempts = 0;
-        let content = loop {
-            attempts += 1;
-            let response = self
-                .client
-                .get(format!(
-                    "https://metabase.sssfonline.com/public/question/{file_id}.csv"
-                ))
-                .send();
-            match response {
-                Ok(response) if response.status().is_success() => {
-                    break response.text().context("Failed to read CSV response")?;
-                }
-                Ok(response)
-                    if response.status().as_u16() == 429 || response.status().is_server_error() =>
-                {
-                    if attempts > 4 {
-                        bail!("Failed to download {score_type}: {}", response.status());
-                    }
-                    std::thread::sleep(Duration::from_millis(200 * 2_u64.pow(attempts - 1)));
-                }
-                Ok(response) => bail!("Failed to download {score_type}: {}", response.status()),
-                Err(error) => {
-                    if attempts > 4 {
-                        return Err(error).context(format!("Failed to download {score_type}"));
-                    }
-                    std::thread::sleep(Duration::from_millis(200 * 2_u64.pow(attempts - 1)));
-                }
-            }
-        };
-
-        let clean = content.replace("  ", " ").replace('\u{2019}', "'");
-        fs::write(format!("{score_type}.csv"), clean)
-            .with_context(|| format!("Failed to write {score_type}.csv"))?;
-        println!("Finished downloading {score_type} file");
-        Ok(())
     }
 }

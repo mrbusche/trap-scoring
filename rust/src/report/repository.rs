@@ -10,8 +10,7 @@ pub struct TrapDataRepository;
 impl TrapDataRepository {
     pub fn read_round_scores(trap_type: &str) -> Result<Vec<RoundScore>> {
         let path = format!("{trap_type}.csv");
-        let mut file = File::open(&path)
-            .with_context(|| format!("Failed to open {path}"))?;
+        let mut file = File::open(&path).with_context(|| format!("Failed to open {path}"))?;
         let mut csv = String::new();
         file.read_to_string(&mut csv)
             .with_context(|| format!("Failed to read {path}"))?;

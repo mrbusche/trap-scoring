@@ -37,7 +37,12 @@ impl Default for TrapProperties {
         Self {
             download: DownloadConfig {
                 trap_types: vec![
-                    "singles", "doubles", "handicap", "skeet", "clays", "fivestand",
+                    "singles",
+                    "doubles",
+                    "handicap",
+                    "skeet",
+                    "clays",
+                    "fivestand",
                     "doublesskeet",
                 ]
                 .into_iter()
