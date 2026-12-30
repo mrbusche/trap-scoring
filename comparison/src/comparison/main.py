@@ -6,6 +6,7 @@ import warnings
 import zipfile
 
 import pandas as pd
+from python_calamine import CalamineError
 
 # Suppress specific openpyxl warnings about unparseable headers/footers
 warnings.filterwarnings('ignore', message='Cannot parse header or footer')
@@ -91,9 +92,9 @@ def compare_excel_files(file1_path, file2_path):
     print('---------------------------\n')
 
     try:
-        xl1 = pd.ExcelFile(file1_path)
-        xl2 = pd.ExcelFile(file2_path)
-    except (OSError, ValueError, ImportError, zipfile.BadZipFile) as e:
+        xl1 = pd.ExcelFile(file1_path, engine='calamine')
+        xl2 = pd.ExcelFile(file2_path, engine='calamine')
+    except (OSError, ValueError, ImportError, zipfile.BadZipFile, CalamineError) as e:
         print(f'Critical Error reading Excel files: {e}')
         sys.exit(1)
 
@@ -128,7 +129,7 @@ def compare_excel_files(file1_path, file2_path):
             df2 = df2.replace(to_replace=r'As of:.*', value='As of: IGNORED', regex=True)
             df1 = normalize_squad_names(df1, sheet)
             df2 = normalize_squad_names(df2, sheet)
-        except (OSError, ValueError, ImportError, KeyError, TypeError, zipfile.BadZipFile) as e:
+        except (OSError, ValueError, ImportError, KeyError, TypeError, zipfile.BadZipFile, CalamineError) as e:
             print(f"  x Error parsing sheet '{sheet}': {e}")
             differences_found = True
             continue

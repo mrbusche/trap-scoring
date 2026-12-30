@@ -4,7 +4,13 @@ version = "0.1.0"
 description = "Compare league report spreadsheets"
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = ["openpyxl==3.1.5", "pandas==3.1.2", "ruff==0.17.8", "ty==1.5.0"]
+dependencies = [
+  "openpyxl==3.1.5",
+  "pandas==3.1.2",
+  "python-calamine==0.12.0",
+  "ruff==0.17.8",
+  "ty==1.5.0",
+]
 
 [project.scripts]
 comparison = "comparison.main:main"
