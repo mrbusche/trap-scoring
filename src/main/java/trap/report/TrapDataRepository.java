@@ -1,7 +1,7 @@
 package trap.report;
 
 import com.opencsv.CSVReader;
-import com.opencsv.exceptions.CsvException;
+import com.opencsv.exceptions.CsvValidationException;
 import org.springframework.stereotype.Component;
 import trap.model.RoundScore;
 
@@ -9,6 +9,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import static trap.report.TrapService.parseInteger;
@@ -45,15 +46,16 @@ public class TrapDataRepository {
     public List<RoundScore> parseCsv(Reader readerSource, String type) throws IOException {
         try (var reader = new CSVReader(readerSource)) {
             try {
-                var roundScores = reader.readAll();
-                if (roundScores.isEmpty()) {
+                if (reader.readNext() == null) {
                     return List.of();
                 }
-                roundScores.removeFirst();
-                return roundScores.stream()
-                        .map(row -> createRoundScore(row, type))
-                        .toList();
-            } catch (CsvException e) {
+                var roundScores = new ArrayList<RoundScore>();
+                String[] row;
+                while ((row = reader.readNext()) != null) {
+                    roundScores.add(createRoundScore(row, type));
+                }
+                return List.copyOf(roundScores);
+            } catch (CsvValidationException e) {
                 throw new IOException("Failed to parse CSV for " + type, e);
             }
         }

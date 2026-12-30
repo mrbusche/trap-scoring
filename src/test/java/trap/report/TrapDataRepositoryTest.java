@@ -1,7 +1,7 @@
 package trap.report;
 
 import com.opencsv.CSVReader;
-import com.opencsv.exceptions.CsvException;
+import com.opencsv.exceptions.CsvValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import trap.model.RoundScore;
@@ -83,9 +83,9 @@ class TrapDataRepositoryTest {
 
     @Test
     void wrapsCsvExceptionsWithTypeContext() {
-        var csvException = new CsvException("malformed csv");
+        var csvException = new CsvValidationException("malformed csv");
         try (var ignored = mockConstruction(CSVReader.class, (mock, context) ->
-                when(mock.readAll()).thenThrow(csvException))) {
+                when(mock.readNext()).thenThrow(csvException))) {
             IOException exception = assertThrows(IOException.class,
                     () -> repository.parseCsv(new StringReader("Header"), "singles"));
 
