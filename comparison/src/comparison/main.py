@@ -188,7 +188,7 @@ def compare_excel_files(file1_path, file2_path):
         sys.exit(0)
 
 
-if __name__ == '__main__':
+def main():
     file1 = sys.argv[1] if len(sys.argv) > 1 else '../original.xlsx'
 
     if len(sys.argv) > 2:
@@ -209,3 +209,7 @@ if __name__ == '__main__':
             sys.exit(1)
 
     compare_excel_files(file1, file2)
+
+
+if __name__ == '__main__':
+    main()
