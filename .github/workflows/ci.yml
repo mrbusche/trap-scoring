@@ -201,6 +201,21 @@ jobs:
           path: ${{ runner.temp }}/main-branch.xlsx
           if-no-files-found: error
 
+  comparison-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: comparison
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Test report comparison
+        run: uv run --locked python -m unittest -v
+
   compare-java:
     if: github.event_name == 'pull_request'
     needs: [ build, main-report ]
@@ -226,7 +241,7 @@ jobs:
 
       - name: Compare Java reports
         working-directory: comparison
-        run: uv run python main.py ../reports/main/main-branch.xlsx ../reports/java/java-current.xlsx
+        run: uv run --locked comparison ../reports/main/main-branch.xlsx ../reports/java/java-current.xlsx
 
   compare-rust:
     needs: [ rust, main-report ]
@@ -250,17 +265,13 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.4.2
 
-      - name: Test report comparison
-        working-directory: comparison
-        run: uv run python -m unittest
-
       - name: Compare Rust and Java reports
         working-directory: comparison
-        run: uv run python main.py ../reports/main/main-branch.xlsx ../reports/rust/rust-current.xlsx
+        run: uv run --locked comparison ../reports/main/main-branch.xlsx ../reports/rust/rust-current.xlsx
 
   all-checks-passed:
     runs-on: ubuntu-latest
-    needs: [ build, rust, main-report, compare-java, compare-rust ]
+    needs: [ build, rust, main-report, comparison-tests, compare-java, compare-rust ]
     if: always() && github.event_name == 'pull_request'
     steps:
       - name: Check status of all required jobs
