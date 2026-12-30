@@ -5,11 +5,14 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from datetime import datetime, time, timedelta
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+import pandas as pd
 from openpyxl import Workbook
+from python_calamine import CalamineError
 
 from comparison import main
 
@@ -112,6 +115,50 @@ class CompareReportsTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as result:
                 main.compare_excel_files(baseline, report)
         self.assertEqual(result.exception.code, 1)
+
+    def test_native_reader_errors_are_reported(self):
+        baseline = self.workbook('baseline.xlsx')
+        report = self.workbook('report.xlsx')
+        for operation in ('ExcelFile', 'read_excel'):
+            with self.subTest(operation=operation):
+                with (
+                    patch('comparison.main.pd.ExcelFile') as excel_file,
+                    patch('comparison.main.pd.read_excel') as read_excel,
+                    redirect_stdout(StringIO()) as output,
+                ):
+                    excel_file.return_value.sheet_names = ['Standings']
+                    {'ExcelFile': excel_file, 'read_excel': read_excel}[operation].side_effect = CalamineError('bad')
+                    with self.assertRaises(SystemExit) as result:
+                        main.compare_excel_files(baseline, report)
+                self.assertEqual(result.exception.code, 1)
+                self.assertIn('Error', output.getvalue())
+
+    def test_native_reader_matches_existing_reader(self):
+        path = self.root / 'mixed.xlsx'
+        book = Workbook()
+        sheet = book.active
+        for cell, value in {
+            'A1': 'Header',
+            'B1': 'Date',
+            'C1': 'Mixed',
+            'A2': '001',
+            'B2': datetime(2024, 1, 1),
+            'C2': True,
+            'A3': '#N/A',
+            'B3': datetime(1900, 1, 1),
+            'C3': 5,
+            'B4': time(12, 30),
+            'C4': 1.25,
+            'A5': 'x',
+            'B5': timedelta(days=2),
+            'C5': False,
+        }.items():
+            sheet[cell] = value
+        book.save(path)
+
+        expected = pd.read_excel(path, engine='openpyxl', header=None)
+        actual = pd.read_excel(path, engine='calamine', header=None)
+        pd.testing.assert_frame_equal(actual, expected)
 
 
 if __name__ == '__main__':
