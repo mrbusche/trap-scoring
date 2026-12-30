@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 from openpyxl import Workbook
 
-import main
+from comparison import main
 
 
 class CompareReportsTest(unittest.TestCase):
@@ -20,7 +21,8 @@ class CompareReportsTest(unittest.TestCase):
         self.root = Path(self.directory.name)
         self.comparison_dir = self.root / 'comparison'
         self.comparison_dir.mkdir()
-        self.script = Path(__file__).with_name('main.py').resolve()
+        self.project = Path(__file__).parent.resolve()
+        self.script = self.project / 'src' / 'comparison' / 'main.py'
 
     def workbook(self, name, sheet='Standings', value=42):
         path = self.root / name
@@ -55,6 +57,26 @@ class CompareReportsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('Auto-selected baseline file', result.stdout)
 
+    @unittest.skipUnless(shutil.which('uv'), 'uv is required for the command integration test')
+    def test_uv_command_uses_newest_report(self):
+        self.workbook('original.xlsx')
+        older = self.workbook('league-data-older.xlsx', value=41)
+        newest = self.workbook('league-data-newest.xlsx')
+        os.utime(older, (1_000_000_000, 1_000_000_000))
+        os.utime(newest, (1_000_000_100, 1_000_000_100))
+        result = subprocess.run(
+            ['uv', 'run', '--no-sync', '--project', str(self.project), 'comparison'],
+            cwd=self.comparison_dir,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            env={**os.environ, 'PYTHONIOENCODING': 'utf-8'},
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('league-data-newest.xlsx', result.stdout)
+        self.assertIn('RESULT: Files match', result.stdout)
+
     def test_sheet_mismatch_fails(self):
         baseline = self.workbook('baseline.xlsx')
         report = self.workbook('report.xlsx', sheet='Different')
@@ -82,8 +104,8 @@ class CompareReportsTest(unittest.TestCase):
         baseline = self.workbook('baseline.xlsx')
         report = self.workbook('report.xlsx')
         with (
-            patch('main.pd.ExcelFile') as excel_file,
-            patch('main.pd.read_excel', side_effect=ValueError('bad sheet')),
+            patch('comparison.main.pd.ExcelFile') as excel_file,
+            patch('comparison.main.pd.read_excel', side_effect=ValueError('bad sheet')),
             redirect_stdout(StringIO()),
         ):
             excel_file.return_value.sheet_names = ['Standings']
